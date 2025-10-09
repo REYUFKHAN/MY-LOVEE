@@ -521,9 +521,11 @@
       running = false;
       clearInterval(ticker);
     }
-    function showResult(){
-      finalMsg.textContent = `You did it! You caught ${score} heart${score===1?'':'s'}!`;
-      gameDone.classList.add('show');
+     function stopGame(done=false){
+      running = false;
+      if(done){
+        $("#gameMsg").innerHTML = `🏅 Game Complete!<br/>You did it! You caught <b>${score}</b><br>hearts!.Thank you for playing. My heart is yours to catch, always. I promise to do better every day 💖`;
+      }
     }
     function resetGame(){
       stopGame(false);
@@ -681,4 +683,5 @@
   };
 })();
 </script>
+
 
