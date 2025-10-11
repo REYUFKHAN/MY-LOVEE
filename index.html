@@ -159,6 +159,47 @@
       background:#e8def1; color:#6c34ff; font-weight:800
     }
     audio{display:none}
+    /* Audio Progress Bar */
+.track-progress {
+  margin-top: 8px;
+  display: none;
+}
+.track-progress.active {
+  display: block;
+  animation: fadeIn 0.3s ease;
+}
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.progress-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+.mini-progress-bar {
+  flex: 1;
+  height: 4px;
+  background: rgba(108, 52, 255, 0.1);
+  border-radius: 4px;
+  position: relative;
+  cursor: pointer;
+  overflow: visible;
+}
+.mini-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #6c34ff, #9c6aff);
+  border-radius: 4px;
+  width: 0%;
+  transition: width 0.1s linear;
+}
+.mini-time {
+  font-size: 10px;
+  color: #876874;
+  min-width: 32px;
+  font-weight: 600;
+}
 
     /* Game modal */
     .modal{
@@ -442,6 +483,124 @@
         else { player.pause(); btn.textContent="▶" }
       }
     });
+    function renderTracks(){
+  tracks.innerHTML = "";
+  CONFIG.playlist.forEach((t, i)=>{
+    const el = document.createElement("div");
+    el.className = "track";
+    el.innerHTML = `
+      <div class="cover"><img src="${t.cover}" alt=""></div>
+      <div class="t-meta">
+        <div class="t-title">${t.title}</div>
+        <div class="t-artist">${t.artist}</div>
+        <button class="play" data-i="${i}">▶</button>
+        <div class="track-progress" id="progress-${i}">
+          <div class="progress-wrapper">
+            <span class="mini-time" id="current-${i}">0:00</span>
+            <div class="mini-progress-bar" data-track="${i}">
+              <div class="mini-progress-fill" id="fill-${i}"></div>
+            </div>
+            <span class="mini-time" id="duration-${i}">0:00</span>
+          </div>
+        </div>
+      </div>
+    `;
+    tracks.appendChild(el);
+  });
+}
+    // ================== AUDIO PROGRESS BAR ==================
+let progressInterval = null;
+
+// Format time helper
+function formatMiniTime(seconds) {
+  if (isNaN(seconds)) return "0:00";
+  const mins = Math.floor(seconds / 60);
+  const secs = Math.floor(seconds % 60);
+  return `${mins}:${secs.toString().padStart(2, '0')}`;
+}
+
+// Update progress bar
+function updateProgressBar() {
+  if (currentTrack >= 0 && !player.paused) {
+    const fillEl = document.querySelector(`#fill-${currentTrack}`);
+    const currentEl = document.querySelector(`#current-${currentTrack}`);
+    
+    if (fillEl && player.duration) {
+      const progress = (player.currentTime / player.duration) * 100;
+      fillEl.style.width = progress + "%";
+      currentEl.textContent = formatMiniTime(player.currentTime);
+    }
+  }
+}
+
+// Show/hide progress bars
+function showProgressBar(index) {
+  document.querySelectorAll('.track-progress').forEach(p => {
+    p.classList.remove('active');
+  });
+  const progressEl = document.querySelector(`#progress-${index}`);
+  if (progressEl) {
+    progressEl.classList.add('active');
+  }
+}
+
+// Audio event listeners for progress
+player.addEventListener("loadedmetadata", () => {
+  if (currentTrack >= 0) {
+    const durationEl = document.querySelector(`#duration-${currentTrack}`);
+    if (durationEl) {
+      durationEl.textContent = formatMiniTime(player.duration);
+    }
+  }
+});
+
+player.addEventListener("play", () => {
+  if (currentTrack >= 0) {
+    showProgressBar(currentTrack);
+    clearInterval(progressInterval);
+    progressInterval = setInterval(updateProgressBar, 100);
+  }
+});
+
+player.addEventListener("pause", () => {
+  clearInterval(progressInterval);
+});
+
+player.addEventListener("ended", () => {
+  clearInterval(progressInterval);
+  if (currentTrack >= 0) {
+    document.querySelector(`#fill-${currentTrack}`).style.width = "100%";
+    document.querySelector(`#current-${currentTrack}`).textContent = formatMiniTime(player.duration);
+  }
+});
+
+// Click on progress bar to seek
+document.addEventListener("click", (e) => {
+  const progressBar = e.target.closest(".mini-progress-bar");
+  if (progressBar && currentTrack >= 0) {
+    const rect = progressBar.getBoundingClientRect();
+    const percent = (e.clientX - rect.left) / rect.width;
+    if (player.duration) {
+      player.currentTime = percent * player.duration;
+      updateProgressBar();
+    }
+  }
+});
+
+// Enhanced track click handler
+const originalTrackHandler = tracks.onclick;
+tracks.addEventListener("click", e => {
+  const btn = e.target.closest(".play");
+  if(!btn) return;
+  const i = +btn.dataset.i;
+  
+  // Hide all progress bars if switching tracks
+  if(currentTrack !== i) {
+    document.querySelectorAll('.track-progress').forEach(p => {
+      p.classList.remove('active');
+    });
+  }
+});
 
     // ================== GAME ==================
     const gameCanvas = $("#game");
@@ -701,6 +860,7 @@
   };
 })();
 </script>
+
 
 
 
