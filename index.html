@@ -249,6 +249,139 @@
 
     /* iOS bounce */
     .carousel, .tracks{ -webkit-overflow-scrolling: touch }
+    /* Note Popup Styles */
+.note-popup {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(0);
+  background: white;
+  border-radius: 20px;
+  padding: 24px;
+  max-width: 320px;
+  width: 90%;
+  box-shadow: 0 20px 60px rgba(255, 77, 132, 0.3);
+  z-index: 1000;
+  opacity: 0;
+  transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+}
+
+.note-popup.show {
+  transform: translate(-50%, -50%) scale(1);
+  opacity: 1;
+}
+
+.note-popup-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(255, 77, 132, 0.1);
+  backdrop-filter: blur(5px);
+  z-index: 999;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+
+.note-popup-overlay.show {
+  opacity: 1;
+  pointer-events: all;
+}
+
+.note-popup-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.note-popup-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: #ff4d84;
+  margin: 0;
+}
+
+.note-popup-close {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: none;
+  background: #ffe8f1;
+  color: #ff4d84;
+  font-size: 18px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: all 0.2s;
+}
+
+.note-popup-close:hover {
+  background: #ff4d84;
+  color: white;
+  transform: rotate(90deg);
+}
+
+.note-popup-content {
+  color: #5b4348;
+  line-height: 1.6;
+  font-size: 15px;
+  text-align: center;
+  padding: 12px 0;
+}
+
+.note-popup-footer {
+  margin-top: 20px;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+.note-popup-heart {
+  font-size: 24px;
+  animation: heartBeat 1.5s ease-in-out infinite;
+}
+
+@keyframes heartBeat {
+  0%, 100% { transform: scale(1); }
+  10%, 30% { transform: scale(1.1); }
+  20% { transform: scale(1.15); }
+}
+
+.note-popup-decoration {
+  position: absolute;
+  font-size: 20px;
+  pointer-events: none;
+  animation: float 3s ease-in-out infinite;
+}
+
+.note-popup-decoration:nth-child(1) {
+  top: 10px;
+  left: 10px;
+  animation-delay: 0s;
+}
+
+.note-popup-decoration:nth-child(2) {
+  top: 10px;
+  right: 10px;
+  animation-delay: 0.5s;
+}
+
+.note-popup-decoration:nth-child(3) {
+  bottom: 10px;
+  left: 10px;
+  animation-delay: 1s;
+}
+
+.note-popup-decoration:nth-child(4) {
+  bottom: 10px;
+  right: 10px;
+  animation-delay: 1.5s;
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-10px) rotate(5deg); }
+}
   </style>
 </head>
 <body>
@@ -346,6 +479,24 @@
       <div id="gameMsg" class="center mini" style="min-height:28px;color:#7a585f"></div>
     </div>
   </div>
+  <!-- Note Popup -->
+<div class="note-popup-overlay" id="noteOverlay"></div>
+<div class="note-popup" id="notePopup">
+  <span class="note-popup-decoration">✨</span>
+  <span class="note-popup-decoration">💕</span>
+  <span class="note-popup-decoration">🌟</span>
+  <span class="note-popup-decoration">💖</span>
+  <div class="note-popup-header">
+    <h3 class="note-popup-title" id="notePopupTitle">💌 Secret Message</h3>
+    <button class="note-popup-close" id="closeNotePopup">×</button>
+  </div>
+  <div class="note-popup-content" id="notePopupContent"></div>
+  <div class="note-popup-footer">
+    <span class="note-popup-heart">❤️</span>
+    <span class="note-popup-heart">💕</span>
+    <span class="note-popup-heart">💖</span>
+  </div>
+</div>
 
   <script>
     // ============== CONFIG (edit texts, images, playlist) =================
@@ -437,17 +588,36 @@
     });
 
     // ================== NOTES ==================
-    const notes = $("#notes");
-    CONFIG.notes.forEach((n, idx)=>{
-      const b = document.createElement("button");
-      b.className = "note" + (idx%2 ? " pink": "");
-      b.textContent = n.front;
-      b.addEventListener("click", ()=>{
-        alert(n.back);
-      });
-      notes.appendChild(b);
-    });
+  // ================== NOTES ==================
+const notes = $("#notes");
+const notePopup = $("#notePopup");
+const noteOverlay = $("#noteOverlay");
+const notePopupContent = $("#notePopupContent");
+const closeNotePopup = $("#closeNotePopup");
 
+CONFIG.notes.forEach((n, idx) => {
+  const b = document.createElement("button");
+  b.className = "note" + (idx % 2 ? " pink" : "");
+  b.textContent = n.front;
+  b.addEventListener("click", () => {
+    // Show popup with animation
+    notePopupContent.textContent = n.back;
+    noteOverlay.classList.add("show");
+    notePopup.classList.add("show");
+  });
+  notes.appendChild(b);
+});
+
+// Close popup handlers
+closeNotePopup.addEventListener("click", () => {
+  noteOverlay.classList.remove("show");
+  notePopup.classList.remove("show");
+});
+
+noteOverlay.addEventListener("click", () => {
+  noteOverlay.classList.remove("show");
+  notePopup.classList.remove("show");
+});
     // ================== PLAYLIST ==================
     const tracks = $("#tracks");
     const player = $("#player");
@@ -861,6 +1031,7 @@ tracks.addEventListener("click", e => {
   };
 })();
 </script>
+
 
 
 
